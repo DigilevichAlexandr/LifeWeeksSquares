@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Недели жизни</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --surface: #1a1f2a;
+      --text: #e8eaef;
+      --muted: #8b93a5;
+      --lived: #3d7cff;
+      --left: #2a3142;
+      --accent: #5c9eff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: clamp(0.5rem, 1.5vw, 1rem) clamp(0.5rem, 2vw, 1.25rem);
+      display: flex;
+      flex-direction: column;
+    }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top {
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-weight: 600;
+      font-size: clamp(1rem, 2.8vw, 1.45rem);
+      letter-spacing: -0.02em;
+      margin: 0 0 0.2rem;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: clamp(0.75rem, 2vw, 0.88rem);
+      margin: 0 0 0.65rem;
+      line-height: 1.4;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.85rem;
+      margin-bottom: 0.45rem;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    input[type="number"] {
+      width: 5.5rem;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid #3a4255;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    input[type="number"]:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .stats {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .stats strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1rem;
+      margin-bottom: 0.35rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+    }
+
+    .swatch.lived {
+      background: var(--lived);
+    }
+
+    .swatch.left {
+      background: var(--left);
+      border: 1px solid #3a4255;
+    }
+
+    .grid-stage {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      container-type: size;
+      padding: 0.15rem 0 0;
+    }
+
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(52, 1fr);
+      grid-template-rows: repeat(80, 1fr);
+      gap: 1px;
+      width: min(100cqw, calc(100cqh * 52 / 80));
+      height: min(100cqh, calc(100cqw * 80 / 52));
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .cell {
+      min-width: 0;
+      min-height: 0;
+      border-radius: 1px;
+      background: var(--left);
+      border: 1px solid rgba(58, 66, 85, 0.5);
+    }
+
+    .cell.lived {
+      background: var(--lived);
+      border-color: rgba(61, 124, 255, 0.35);
+    }
+
+    .caption {
+      flex-shrink: 0;
+      margin-top: 0.35rem;
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <h1>Недели жизни до 80 лет</h1>
+      <p class="lead">
+        Каждый квадрат — одна неделя. 52 недели в ряду — один год. Всего 80 лет (4160 недель).
+      </p>
+
+      <div class="controls">
+        <label>
+          Ваш возраст (лет)
+          <input
+            id="age"
+            type="number"
+            min="0"
+            max="80"
+            step="0.1"
+            value="30"
+            inputmode="decimal"
+          />
+        </label>
+        <p class="stats" id="stats" aria-live="polite"></p>
+      </div>
+
+      <div class="legend">
+        <span><i class="swatch lived"></i> прожито</span>
+        <span><i class="swatch left"></i> впереди</span>
+      </div>
+    </div>
+
+    <div class="grid-stage">
+      <div class="week-grid" id="grid" role="img" aria-label="Сетка недель жизни"></div>
+    </div>
+
+    <p class="caption">
+      Расчёт: прожитые недели ≈ возраст × 52 (целое число недель). При возрасте старше 80 все квадраты считаются прожитыми.
+    </p>
+  </main>
+
+  <script>
+    const YEARS = 80;
+    const WEEKS_PER_YEAR = 52;
+    const TOTAL_WEEKS = YEARS * WEEKS_PER_YEAR;
+
+    const ageInput = document.getElementById("age");
+    const grid = document.getElementById("grid");
+    const stats = document.getElementById("stats");
+
+    function clampAge(raw) {
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0) return 0;
+      return n;
+    }
+
+    function livedWeeks(ageYears) {
+      const w = Math.floor(ageYears * WEEKS_PER_YEAR);
+      return Math.min(Math.max(w, 0), TOTAL_WEEKS);
+    }
+
+    function render() {
+      const age = clampAge(ageInput.value);
+      const lived = livedWeeks(age);
+      const left = TOTAL_WEEKS - lived;
+
+      stats.innerHTML = `
+        Прожито: <strong>${lived.toLocaleString("ru-RU")}</strong> нед.
+        · Осталось: <strong>${left.toLocaleString("ru-RU")}</strong> нед.
+        · Всего: <strong>${TOTAL_WEEKS.toLocaleString("ru-RU")}</strong> нед.
+      `;
+
+      grid.setAttribute(
+        "aria-label",
+        `Прожито ${lived} из ${TOTAL_WEEKS} недель, возраст около ${age} лет`
+      );
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < TOTAL_WEEKS; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell" + (i < lived ? " lived" : "");
+        frag.appendChild(cell);
+      }
+      grid.replaceChildren(frag);
+    }
+
+    ageInput.addEventListener("input", render);
+    ageInput.addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>
