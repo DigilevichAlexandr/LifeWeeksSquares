@@ -80,19 +80,39 @@
       color: var(--muted);
     }
 
-    input[type="number"] {
-      width: 5.5rem;
+    .date-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    input[type="date"] {
+      width: 11rem;
       padding: 0.5rem 0.65rem;
       border: 1px solid #3a4255;
       border-radius: 8px;
       background: var(--surface);
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.95rem;
     }
 
-    input[type="number"]:focus {
+    input[type="date"]:focus {
       outline: 2px solid var(--accent);
       outline-offset: 1px;
+    }
+
+    button {
+      padding: 0.5rem 0.7rem;
+      border: 1px solid #3a4255;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
     }
 
     .stats {
@@ -189,16 +209,14 @@
 
       <div class="controls">
         <label>
-          Ваш возраст (лет)
-          <input
-            id="age"
-            type="number"
-            min="0"
-            max="80"
-            step="0.1"
-            value="30"
-            inputmode="decimal"
-          />
+          Дата рождения
+          <span class="date-controls">
+            <input
+              id="birthDate"
+              type="date"
+            />
+            <button id="todayBtn" type="button">Сегодня</button>
+          </span>
         </label>
         <p class="stats" id="stats" aria-live="polite"></p>
       </div>
@@ -214,36 +232,75 @@
     </div>
 
     <p class="caption">
-      Расчёт: прожитые недели ≈ возраст × 52 (целое число недель). При возрасте старше 80 все квадраты считаются прожитыми.
+      Расчёт: от указанной даты рождения до сегодняшнего дня (полные недели). После 80 лет все квадраты считаются прожитыми.
     </p>
   </main>
 
   <script>
     const YEARS = 80;
-    const WEEKS_PER_YEAR = 52;
-    const TOTAL_WEEKS = YEARS * WEEKS_PER_YEAR;
+    const TOTAL_WEEKS = YEARS * 52;
 
-    const ageInput = document.getElementById("age");
+    const birthDateInput = document.getElementById("birthDate");
+    const todayBtn = document.getElementById("todayBtn");
     const grid = document.getElementById("grid");
     const stats = document.getElementById("stats");
+    const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
 
-    function clampAge(raw) {
-      const n = Number(raw);
-      if (!Number.isFinite(n) || n < 0) return 0;
-      return n;
+    function formatDateForInput(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
     }
 
-    function livedWeeks(ageYears) {
-      const w = Math.floor(ageYears * WEEKS_PER_YEAR);
+    function getLivedWeeksByBirthDate(rawDate) {
+      if (!rawDate) return 0;
+
+      const birthDate = new Date(`${rawDate}T00:00:00`);
+      if (Number.isNaN(birthDate.getTime())) return 0;
+
+      const now = new Date();
+      if (birthDate > now) return 0;
+
+      const diffMs = now.getTime() - birthDate.getTime();
+      const w = Math.floor(diffMs / MS_PER_WEEK);
       return Math.min(Math.max(w, 0), TOTAL_WEEKS);
     }
 
+    function getDetailedAge(rawDate) {
+      if (!rawDate) return "—";
+
+      const birthDate = new Date(`${rawDate}T00:00:00`);
+      if (Number.isNaN(birthDate.getTime())) return "—";
+
+      const today = new Date();
+      if (birthDate > today) return "0 лет 0 мес.";
+
+      let years = today.getFullYear() - birthDate.getFullYear();
+      let months = today.getMonth() - birthDate.getMonth();
+      let days = today.getDate() - birthDate.getDate();
+
+      if (days < 0) {
+        months -= 1;
+      }
+
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+
+      if (years < 0) return "0 лет 0 мес.";
+      return `${years} лет ${months} мес.`;
+    }
+
     function render() {
-      const age = clampAge(ageInput.value);
-      const lived = livedWeeks(age);
+      const lived = getLivedWeeksByBirthDate(birthDateInput.value);
       const left = TOTAL_WEEKS - lived;
+      const ageText = getDetailedAge(birthDateInput.value);
 
       stats.innerHTML = `
+        Возраст: <strong>${ageText}</strong>
+        ·
         Прожито: <strong>${lived.toLocaleString("ru-RU")}</strong> нед.
         · Осталось: <strong>${left.toLocaleString("ru-RU")}</strong> нед.
         · Всего: <strong>${TOTAL_WEEKS.toLocaleString("ru-RU")}</strong> нед.
@@ -251,7 +308,7 @@
 
       grid.setAttribute(
         "aria-label",
-        `Прожито ${lived} из ${TOTAL_WEEKS} недель, возраст около ${age} лет`
+        `Прожито ${lived} из ${TOTAL_WEEKS} недель от даты рождения`
       );
 
       const frag = document.createDocumentFragment();
@@ -263,8 +320,18 @@
       grid.replaceChildren(frag);
     }
 
-    ageInput.addEventListener("input", render);
-    ageInput.addEventListener("change", render);
+    const today = new Date();
+    const defaultDate = new Date(today.getFullYear() - 30, today.getMonth(), today.getDate());
+    birthDateInput.max = formatDateForInput(today);
+    birthDateInput.value = formatDateForInput(defaultDate);
+
+    todayBtn.addEventListener("click", () => {
+      birthDateInput.value = formatDateForInput(new Date());
+      render();
+    });
+
+    birthDateInput.addEventListener("input", render);
+    birthDateInput.addEventListener("change", render);
     render();
   </script>
 </body>
